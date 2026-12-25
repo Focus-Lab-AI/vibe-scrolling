@@ -1,14 +1,14 @@
-"""FastAPI app factory with static file mounts and CORS."""
+"""FastAPI app factory with static file mounts, reachable only from this machine."""
 
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.api import auth, collection, config, curated, data, setup, workspace
+from app.local_only import LocalOnlyMiddleware
 from app.paths import FEED_DATA_DIR, IS_BUNDLED, STATIC_DIR, get_collected_data_dir
 from src.storage import migrate_legacy_runs
 
@@ -32,14 +32,10 @@ def create_app() -> FastAPI:
     # Migrate old flat run directories to new date/job/platform hierarchy
     migrate_legacy_runs(str(FEED_DATA_DIR))
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
     if not IS_BUNDLED:
         app.add_middleware(NoCacheMiddleware)
+    # Added last so it runs first, before anything else sees the request.
+    app.add_middleware(LocalOnlyMiddleware)
 
     # API routers
     app.include_router(auth.router, prefix="/api/auth", tags=["auth"])

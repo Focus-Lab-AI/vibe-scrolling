@@ -85,9 +85,10 @@ def wait_for_server(port: int, timeout: float = 10.0):
 
 def run_uvicorn(port: int):
     # When bundled, we can't use string import path — import directly
+    from app.local_only import BIND_HOST
     from app.server import create_app
     app = create_app()
-    uvicorn.run(app, host="0.0.0.0", port=port, log_level="warning")
+    uvicorn.run(app, host=BIND_HOST, port=port, log_level="warning")
 
 
 def main():
